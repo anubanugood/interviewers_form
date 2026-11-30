@@ -110,6 +110,8 @@
   input[type=text]:hover, input[type=search]:hover, textarea:hover { border-color: var(--line-strong); }
   input[type=text]:focus, input[type=search]:focus, textarea:focus { background: var(--surface); border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
   textarea { min-height: 150px; resize: vertical; }
+  /* dir="auto" makes an empty field LTR, which pushes the Hebrew placeholder to the left */
+  textarea:placeholder-shown, input:placeholder-shown { direction: rtl; }
 
   .select { position: relative; }
   .select select {
