@@ -29,6 +29,7 @@ module.exports = async (req, res) => {
         statusOptions: c.status.options,
         garinOptions: c.garin.options,
         rejectionQuestion: CONFIG.rejectionQuestion,
+        rejectionPlaceholder: CONFIG.rejectionPlaceholder,
       },
     });
   } catch (err) {

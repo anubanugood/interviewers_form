@@ -24,7 +24,11 @@ const CONFIG = {
     },
   },
   // Free-text question shown when the volunteer is marked as rejected; the answer is saved into Interviewer's Notes.
-  rejectionQuestion: 'האם לדעתך יש נושאים שעלולים לעכב את המשך התהליך מול המתנדב אם לא ייפתרו?',
+  rejectionQuestion: 'האם לדעתך יש נושאים שיש לתת עליהם את הדעת לפני המשך התהליך מול המתנדב(ים)?',
+  // Earlier wordings of the question, still recognised in notes saved before the wording changed.
+  legacyRejectionQuestions: ['האם לדעתך יש נושאים שעלולים לעכב את המשך התהליך מול המתנדב אם לא ייפתרו?'],
+  // Placeholder of the answer box shown when the question is answered "Yes".
+  rejectionPlaceholder: 'לדוגמה:\nבכוונתם להצטרף לגרעין רק לקראת שנה הבאה\nמעוניינים בתחום התנדבות מסוים\nיש חילוקי דעות בין בני הזוג. אם כן באיזה נושא?',
   // Sent as values.rejected in the webhook when Rejected? is Yes (otherwise "").
   rejectedLabel: 'יש לפתור בעיות לפני השיבוץ',
 };
@@ -118,7 +122,9 @@ async function findItemAsset(itemId, assetId) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const LEGACY_REASONS = 'Rejection reasons:\\n((?:- .*(?:\\n|$))+)';
 const REJECTION_BLOCK = new RegExp(
-  '(?:^|\\n+)(?:' + LEGACY_REASONS + '\\n*)?' + escapeRe(CONFIG.rejectionQuestion) + '\\n([\\s\\S]*?)\\s*$'
+  '(?:^|\\n+)(?:' + LEGACY_REASONS + '\\n*)?(?:' +
+    [CONFIG.rejectionQuestion, ...CONFIG.legacyRejectionQuestions].map(escapeRe).join('|') +
+    ')\\n([\\s\\S]*?)\\s*$'
 );
 const LEGACY_BLOCK = new RegExp('(?:^|\\n+)' + LEGACY_REASONS + '\\s*$');
 

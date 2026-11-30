@@ -622,7 +622,7 @@
             </fieldset>
             <div class="field" id="detailsField" ${rejected ? '' : 'hidden'}>
               <label for="rejectionDetails" dir="auto">נא לכתוב את סיבת הדחייה</label>
-              <textarea id="rejectionDetails" dir="auto">${esc(f.rejectionDetails || '')}</textarea>
+              <textarea id="rejectionDetails" dir="auto" placeholder="${esc(m.rejectionPlaceholder || '')}">${esc(f.rejectionDetails || '')}</textarea>
               <p class="hint">התשובה תתווסף להערות המראיין בעת השליחה.</p>
             </div>
             <div class="field">
@@ -754,8 +754,7 @@
       document.getElementById('formPanel').innerHTML = `
         <div class="done">
           <span class="tick">${icon('check')}</span>
-          <h2>הבדיקה נשלחה</h2>
-          <p class="hint">תודה. השינויים נשלחו ל־monday.com. ייתכן שיעבור רגע עד שיופיעו, כך שאם הטופס נראה ללא שינוי, המתינו רגע וטענו את הדף מחדש.</p>
+          <h2>תודה ששיתפת את חוות דעתך</h2>
           <div class="chips saved-status" style="justify-content:center"><span class="chip">סטטוס המסמך: <b dir="auto">${esc(status ? he(status) : 'לא נקבע')}</b></span></div>
           <button type="button" class="primary" id="backBtn">${icon('reload')}חזרה לטופס</button>
         </div>`;
