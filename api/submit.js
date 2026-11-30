@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
   const rejected = body.rejected === 'Yes' ? 'Yes' : 'No';
   const rejectionDetails = rejected === 'Yes' ? str(body.rejectionDetails, 5000).trim() : '';
   if (rejected === 'Yes' && !rejectionDetails) {
-    return res.status(400).json({ error: 'נא לכתוב את סיבת הדחייה.' });
+    return res.status(400).json({ error: 'נא לפרט.' });
   }
 
   const newFiles = Array.isArray(body.newFiles) ? body.newFiles : [];

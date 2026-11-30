@@ -621,7 +621,7 @@
               </div>
             </fieldset>
             <div class="field" id="detailsField" ${rejected ? '' : 'hidden'}>
-              <label for="rejectionDetails" dir="auto">נא לכתוב את סיבת הדחייה</label>
+              <label for="rejectionDetails" dir="auto">נא לפרט</label>
               <textarea id="rejectionDetails" dir="auto" placeholder="${esc(m.rejectionPlaceholder || '')}">${esc(f.rejectionDetails || '')}</textarea>
               <p class="hint">התשובה תתווסף להערות המראיין בעת השליחה.</p>
             </div>
@@ -719,7 +719,7 @@
     const rejectionDetails = rejected === 'Yes' ? document.getElementById('rejectionDetails').value.trim() : '';
     if (rejected === 'Yes' && !rejectionDetails) {
       msg.className = 'msg err';
-      msg.textContent = 'נא לכתוב את סיבת הדחייה, או לסמן "לא".';
+      msg.textContent = 'נא לפרט, או לסמן "לא".';
       document.getElementById('rejectionDetails').focus();
       return;
     }
