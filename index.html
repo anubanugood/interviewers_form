@@ -127,6 +127,9 @@
   }
   .select select:hover { border-color: var(--line-strong); }
   .select select:focus { background: var(--surface); border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .select select.invalid { border-color: var(--danger); background: var(--danger-soft); }
+  .select select.invalid:focus { box-shadow: 0 0 0 3px var(--danger-soft); }
+  #statusMsg { margin-top: 8px; }
   .select::after {
     content: ""; position: absolute; inset-inline-end: 16px; top: 50%;
     width: 8px; height: 8px;
@@ -628,7 +631,11 @@
               <p class="hint">התשובה תתווסף להערות המראיין בעת השליחה.</p>
             </div>
             <div class="field">
-              ${selectHtml('docStatus', m.statusOptions || [], f.status)}
+              <div class="select"><select id="docStatus" dir="auto" required aria-required="true">
+                <option value="" selected disabled>יש לבחור אפשרות</option>
+                ${(m.statusOptions || []).map((o) => `<option value="${esc(o)}">${esc(he(o))}</option>`).join('')}
+              </select></div>
+              <div class="msg err" id="statusMsg" role="alert" hidden>יש לבחור אחת מהאפשרויות לפני השליחה.</div>
             </div>
             </div>
             <div class="form-actions">
@@ -639,6 +646,14 @@
         </section>`;
 
     setupUploads();
+
+    const statusSel = document.getElementById('docStatus');
+    statusSel.addEventListener('change', () => {
+      statusSel.classList.remove('invalid');
+      document.getElementById('statusMsg').hidden = true;
+      const msg = document.getElementById('msg');
+      if (msg.classList.contains('err')) { msg.className = 'msg'; msg.textContent = ''; }
+    });
 
     document.querySelectorAll('input[name="rejected"]').forEach((r) => r.addEventListener('change', () => {
       document.getElementById('detailsField').hidden = rejectedValue() !== 'Yes';
@@ -725,11 +740,14 @@
       return;
     }
 
-    const status = document.getElementById('docStatus').value;
+    const statusSel = document.getElementById('docStatus');
+    const status = statusSel.value;
     if (!status) {
+      statusSel.classList.add('invalid');
+      document.getElementById('statusMsg').hidden = false;
       msg.className = 'msg err';
-      msg.textContent = 'יש לבחור סטטוס מסמך.';
-      document.getElementById('docStatus').focus();
+      msg.textContent = 'יש לבחור אחת מהאפשרויות לפני השליחה.';
+      statusSel.focus();
       return;
     }
 
