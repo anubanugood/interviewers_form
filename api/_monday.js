@@ -11,6 +11,8 @@ const CONFIG = {
       title: 'Status',
       // Must match the labels of the Status column in monday exactly.
       options: ['בדקתי. לא נדרשים שינויים', 'תיקנתי את המסמך והעליתי אותו'],
+      // Choosing this option requires a corrected summary file in the same submission.
+      requiresUpload: 'תיקנתי את המסמך והעליתי אותו',
     },
     recommendation: {
       id: 'color_mm8r7s7g',

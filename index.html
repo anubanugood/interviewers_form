@@ -635,7 +635,7 @@
                 <option value="" selected disabled>יש לבחור אפשרות</option>
                 ${(m.statusOptions || []).map((o) => `<option value="${esc(o)}">${esc(he(o))}</option>`).join('')}
               </select></div>
-              <div class="msg err" id="statusMsg" role="alert" hidden>יש לבחור אחת מהאפשרויות לפני השליחה.</div>
+              <div class="msg err" id="statusMsg" role="alert" hidden></div>
             </div>
             </div>
             <div class="form-actions">
@@ -645,14 +645,14 @@
           </form>
         </section>`;
 
+    statusRequiresUpload = m.statusRequiresUpload || '';
     setupUploads();
 
     const statusSel = document.getElementById('docStatus');
     statusSel.addEventListener('change', () => {
-      statusSel.classList.remove('invalid');
-      document.getElementById('statusMsg').hidden = true;
-      const msg = document.getElementById('msg');
-      if (msg.classList.contains('err')) { msg.className = 'msg'; msg.textContent = ''; }
+      clearStatusError();
+      // Warn right away if the "corrected and uploaded" option is picked without a file.
+      if (missingUpload()) showStatusError(UPLOAD_REQUIRED_MSG, false);
     });
 
     document.querySelectorAll('input[name="rejected"]').forEach((r) => r.addEventListener('change', () => {
@@ -667,6 +667,30 @@
       e.preventDefault();
       submit(data.item.id);
     });
+  }
+
+  // ---------- Status / upload consistency ----------
+  let statusRequiresUpload = '';
+  const UPLOAD_REQUIRED_MSG = 'סימנת שתיקנת את המסמך והעלית אותו, אך לא הועלה קובץ. יש להעלות את המסמך המתוקן, או לבחור באפשרות אחרת.';
+  const missingUpload = () => {
+    const sel = document.getElementById('docStatus');
+    return !!statusRequiresUpload && !!sel && sel.value === statusRequiresUpload && !newFile;
+  };
+  function showStatusError(text, focus) {
+    const sel = document.getElementById('docStatus');
+    const box = document.getElementById('statusMsg');
+    sel.classList.add('invalid');
+    box.textContent = text;
+    box.hidden = false;
+    if (focus) sel.focus();
+  }
+  function clearStatusError() {
+    const sel = document.getElementById('docStatus');
+    if (!sel) return;
+    sel.classList.remove('invalid');
+    document.getElementById('statusMsg').hidden = true;
+    const msg = document.getElementById('msg');
+    if (msg.classList.contains('err')) { msg.className = 'msg'; msg.textContent = ''; }
   }
 
   // ---------- New summary upload (one file) ----------
@@ -688,6 +712,7 @@
       if (newFile) files.delete(newFile.key);
       newFile = track(localFile(picked));
       drawPending();
+      if (!missingUpload() && document.getElementById('docStatus').value === statusRequiresUpload) clearStatusError();
     };
     input.addEventListener('change', () => choose(input.files));
     ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
@@ -698,6 +723,7 @@
       files.delete(newFile.key);
       newFile = null;
       drawPending();
+      if (missingUpload()) showStatusError(UPLOAD_REQUIRED_MSG, false);
       input.focus();
     });
   }
@@ -743,11 +769,17 @@
     const statusSel = document.getElementById('docStatus');
     const status = statusSel.value;
     if (!status) {
-      statusSel.classList.add('invalid');
-      document.getElementById('statusMsg').hidden = false;
+      showStatusError('יש לבחור אחת מהאפשרויות לפני השליחה.', true);
       msg.className = 'msg err';
       msg.textContent = 'יש לבחור אחת מהאפשרויות לפני השליחה.';
-      statusSel.focus();
+      return;
+    }
+    if (missingUpload()) {
+      showStatusError(UPLOAD_REQUIRED_MSG, false);
+      msg.className = 'msg err';
+      msg.textContent = UPLOAD_REQUIRED_MSG;
+      document.getElementById('drop').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('summaryFile').focus({ preventScroll: true });
       return;
     }
 

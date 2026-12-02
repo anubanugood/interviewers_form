@@ -63,6 +63,9 @@ module.exports = async (req, res) => {
       base64: f.data,
     });
   }
+  if (status === c.status.requiresUpload && cleanFiles.length === 0) {
+    return res.status(400).json({ error: 'סימנת שתיקנת את המסמך והעלית אותו, אך לא הועלה קובץ. יש להעלות את המסמך המתוקן, או לבחור באפשרות אחרת.' });
+  }
   if (total > MAX_TOTAL_FILE_BYTES) {
     return res.status(413).json({ error: 'הקובץ גדול מדי. הגודל המרבי הוא 3 MB.' });
   }

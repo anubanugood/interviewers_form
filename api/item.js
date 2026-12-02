@@ -27,6 +27,7 @@ module.exports = async (req, res) => {
           garin: c.garin.title,
         },
         statusOptions: c.status.options,
+        statusRequiresUpload: c.status.requiresUpload,
         garinOptions: c.garin.options,
         rejectionQuestion: CONFIG.rejectionQuestion,
         rejectionPlaceholder: CONFIG.rejectionPlaceholder,
