@@ -5,8 +5,41 @@ const MAX_TOTAL_FILE_BYTES = 3 * 1024 * 1024;
 // Only documents may be uploaded as the meeting summary (same list as ALLOWED_EXTS in index.html).
 const ALLOWED_EXTS = ['pdf', 'doc', 'docx', 'odt', 'rtf'];
 
+// The existing summary is re-sent in full up to this size; above it only its (temporary) monday link is sent.
+const MAX_EXISTING_FILE_BYTES = 3 * 1024 * 1024;
+const MIME_TYPES = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  odt: 'application/vnd.oasis.opendocument.text',
+  rtf: 'application/rtf',
+};
+
 function str(v, max = 5000) {
   return typeof v === 'string' ? v.slice(0, max) : '';
+}
+
+// Downloads the summary file(s) already on the item, in the same shape as an uploaded file.
+async function existingFiles(assets) {
+  return Promise.all(assets.map(async (a) => {
+    const ext = String(a.extension || '').replace(/^\./, '').toLowerCase();
+    const size = Number(a.size) || 0;
+    let base64 = '';
+    if (a.url && size <= MAX_EXISTING_FILE_BYTES) {
+      const r = await fetch(a.url);
+      if (!r.ok) throw new Error(`לא ניתן להוריד מ־monday את הקובץ הקיים "${a.name}" (HTTP ${r.status}).`);
+      base64 = Buffer.from(await r.arrayBuffer()).toString('base64');
+    }
+    return {
+      name: a.name,
+      mimeType: MIME_TYPES[ext] || 'application/octet-stream',
+      size,
+      base64, // empty when the file is larger than MAX_EXISTING_FILE_BYTES; use url instead
+      isNew: false,
+      assetId: a.assetId,
+      url: a.url, // monday's link, valid for a limited time
+    };
+  }));
 }
 
 module.exports = async (req, res) => {
@@ -76,6 +109,11 @@ module.exports = async (req, res) => {
     if (!item) return res.status(404).json({ error: 'הפריט לא נמצא בטבלת המתנדבים הראשית.' });
     const prev = item.fields;
 
+    // The summary to use from now on: the file uploaded now, or else the one already on the item.
+    const summaryFiles = cleanFiles.length
+      ? cleanFiles.map((f) => ({ ...f, isNew: true }))
+      : await existingFiles(prev.meetingSummaryFiles || []);
+
     const next = {
       // long text column, not capped at 2000 like text columns: interviewer name line, notes, then the problems
       interviewerNotes: withRejection(str(body.interviewerNotes, 20000), rejectionDetails, prev.interviewerName),
@@ -99,6 +137,7 @@ module.exports = async (req, res) => {
         columnId: c.meetingSummary.id,
         title: c.meetingSummary.title,
         newFiles: cleanFiles,
+        files: summaryFiles,
         changed: cleanFiles.length > 0,
       },
     };
@@ -121,6 +160,7 @@ module.exports = async (req, res) => {
         status: next.status,
         garin: next.garin,
         meetingSummaryNewFiles: cleanFiles, // 0 or 1 file: only the summary uploaded in this submission
+        meetingSummaryFiles: summaryFiles, // always the current summary: the new upload, or else the existing file(s)
       },
       columns,
       mondayColumnValues,
