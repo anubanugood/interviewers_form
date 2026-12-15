@@ -25,10 +25,17 @@ const CONFIG = {
       options: ['מצפה רמון', 'נתיבות', 'צפת', 'מטולה', 'קריית שמונה', 'בית שאן', 'ערד', 'חצור'],
     },
   },
+  // First line of the saved Interviewer's Notes, followed by the interviewer's name.
+  interviewerNamePrefix: 'שם המראיין: ',
   // Free-text question shown when the volunteer is marked as rejected; the answer is saved into Interviewer's Notes.
   rejectionQuestion: 'האם לדעתך יש נושאים שיש לתת עליהם את הדעת לפני המשך התהליך מול המתנדב(ים)?',
-  // Earlier wordings of the question, still recognised in notes saved before the wording changed.
-  legacyRejectionQuestions: ['האם לדעתך יש נושאים שעלולים לעכב את המשך התהליך מול המתנדב אם לא ייפתרו?'],
+  // Headline written above the answer in Interviewer's Notes.
+  rejectionHeadline: 'יש בעיות שנדרש לטפל בהן לפני השיבוץ',
+  // Earlier headlines, still recognised in notes saved by older versions of the form.
+  legacyRejectionQuestions: [
+    'האם לדעתך יש נושאים שיש לתת עליהם את הדעת לפני המשך התהליך מול המתנדב(ים)?',
+    'האם לדעתך יש נושאים שעלולים לעכב את המשך התהליך מול המתנדב אם לא ייפתרו?',
+  ],
   // Placeholder of the answer box shown when the question is answered "Yes".
   rejectionPlaceholder: 'לדוגמה:\nבכוונתם להצטרף לגרעין רק לקראת שנה הבאה\nמעוניינים בתחום התנדבות מסוים\nיש חילוקי דעות בין בני הזוג. אם כן באיזה נושא?',
   // Sent as values.rejected in the webhook when Rejected? is Yes (otherwise "").
@@ -115,24 +122,30 @@ async function findItemAsset(itemId, assetId) {
   return item.fields.meetingSummaryFiles.find((f) => String(f.assetId) === String(assetId)) || null;
 }
 
-// When the volunteer is marked as rejected, the answer to CONFIG.rejectionQuestion is kept in a block at the
-// end of Interviewer's Notes (there is no column for it):
-//   <rejectionQuestion>
-//   <free-text answer, may span several lines>
-// Notes saved by older versions of the form may also have a "Rejection reasons:" list (one "- reason" per
-// line) before it, or instead of it; those reasons are carried over into the answer.
+// Interviewer's Notes are saved as (there are no columns for the name line or the problems):
+//   שם המראיין: <interviewer name>
+//
+//   <the interviewer's own notes>
+//
+//   <rejectionHeadline>
+//   <free-text answer to rejectionQuestion, may span several lines>
+// Notes saved by older versions of the form may have the question itself as the headline, and may also have a
+// "Rejection reasons:" list (one "- reason" per line) before it, or instead of it; those reasons are carried
+// over into the answer.
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const NAME_LINE = new RegExp('^\\s*' + escapeRe(CONFIG.interviewerNamePrefix.trim()) + '[^\\n]*(?:\\n+|$)');
 const LEGACY_REASONS = 'Rejection reasons:\\n((?:- .*(?:\\n|$))+)';
 const REJECTION_BLOCK = new RegExp(
   '(?:^|\\n+)(?:' + LEGACY_REASONS + '\\n*)?(?:' +
-    [CONFIG.rejectionQuestion, ...CONFIG.legacyRejectionQuestions].map(escapeRe).join('|') +
+    [CONFIG.rejectionHeadline, ...CONFIG.legacyRejectionQuestions].map(escapeRe).join('|') +
     ')\\n([\\s\\S]*?)\\s*$'
 );
 const LEGACY_BLOCK = new RegExp('(?:^|\\n+)' + LEGACY_REASONS + '\\s*$');
 
 // Splits the notes into the interviewer's own text and the rejection answer saved by a previous submission.
+// The interviewer name line is dropped; it is written again on every save.
 function splitRejection(notes) {
-  const text = String(notes || '');
+  const text = String(notes || '').replace(NAME_LINE, '');
   const m = text.match(REJECTION_BLOCK) || text.match(LEGACY_BLOCK);
   if (!m) return { notes: text, rejected: false, details: '' };
   const legacy = (m[1] || '').trim();
@@ -144,13 +157,17 @@ function splitRejection(notes) {
   };
 }
 
-// Replaces any existing rejection block with the given answer (empty answer: the block is removed).
-function withRejection(notes, details = '') {
-  const base = splitRejection(notes).notes;
+// Builds the notes to save: the interviewer name line first, then the interviewer's own notes, then the
+// problems under CONFIG.rejectionHeadline (left out when there is no answer).
+function withRejection(notes, details = '', interviewerName = '') {
+  const base = splitRejection(notes).notes.trim();
   const answer = String(details || '').trim();
-  if (!answer) return base;
-  const block = CONFIG.rejectionQuestion + '\n' + answer;
-  return base.trim() ? base.trimEnd() + '\n\n' + block : block;
+  const name = String(interviewerName || '').trim();
+  return [
+    name ? CONFIG.interviewerNamePrefix + name : '',
+    base,
+    answer ? CONFIG.rejectionHeadline + '\n' + answer : '',
+  ].filter(Boolean).join('\n\n');
 }
 
 module.exports = { CONFIG, mondayQuery, loadMainItem, findItemAsset, splitRejection, withRejection };

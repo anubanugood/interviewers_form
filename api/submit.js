@@ -77,8 +77,8 @@ module.exports = async (req, res) => {
     const prev = item.fields;
 
     const next = {
-      // long text column, not capped at 2000 like text columns; the rejection question and answer are appended
-      interviewerNotes: withRejection(str(body.interviewerNotes, 20000), rejectionDetails),
+      // long text column, not capped at 2000 like text columns: interviewer name line, notes, then the problems
+      interviewerNotes: withRejection(str(body.interviewerNotes, 20000), rejectionDetails, prev.interviewerName),
       status,
       garin,
     };
